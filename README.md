@@ -1,6 +1,6 @@
 # 🤖 Persona-Adaptive Customer Support Agent
 
-An intelligent AI-powered customer support agent that classifies the communication style of incoming messages and adapts its tone, depth, and format accordingly — using **Google Gemini** for LLM inference, **ChromaDB** for vector search, and **Streamlit** for the interactive UI.
+An intelligent AI-powered customer support agent that classifies the communication style of incoming messages and adapts its tone, depth, and format accordingly — using **Google Gemini** for LLM inference, **FAISS** for vector search, and **Streamlit** for the interactive UI.
 
 ---
 
@@ -16,7 +16,7 @@ An intelligent AI-powered customer support agent that classifies the communicati
       ▼
 [RAG Pipeline]
   ├── Document Ingestion (TXT, MD, PDF → chunks → embeddings)
-  ├── ChromaDB Vector Store (cosine similarity index)
+  ├── FAISS Vector Store (inner-product index on L2-normalised embeddings = cosine similarity)
   └── Semantic Retrieval (top-K chunks via cosine similarity)
       │
       ▼
@@ -45,7 +45,7 @@ persona-support-agent/
 │   ├── __init__.py
 │   ├── config.py        # Centralized configuration and thresholds
 │   ├── classifier.py    # Persona detection via Gemini structured output
-│   ├── rag_pipeline.py  # Document parsing, chunking, embedding, ChromaDB
+│   ├── rag_pipeline.py  # Document parsing, chunking, embedding, FAISS index
 │   ├── generator.py     # Persona-adaptive prompt builder + LLM caller
 │   └── escalator.py     # Escalation logic + structured handoff JSON generator
 │
@@ -98,7 +98,7 @@ Then open [http://localhost:8501](http://localhost:8501) in your browser.
 ## 🚀 How to Use
 
 1. **Enter your Gemini API Key** in the left sidebar.
-2. **Click "Load & Index Knowledge Base"** — this parses the documents in `data/`, creates embeddings, and stores them in ChromaDB. This only runs once; subsequent sessions use the persisted index.
+2. **Click "Load & Index Knowledge Base"** — this parses the documents in `data/`, creates embeddings, and stores them in a local FAISS index. This only runs once; subsequent sessions use the persisted index.
 3. **Type any support question** in the chat input or click one of the **Quick Test Prompts** in the sidebar.
 4. The agent will automatically:
    - Classify your persona (Technical / Frustrated / Executive)
