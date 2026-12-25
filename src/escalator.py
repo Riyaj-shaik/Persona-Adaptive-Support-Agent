@@ -4,7 +4,7 @@ human agent, and generates a structured JSON handoff report if so.
 """
 
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 from src.config import (
     CONFIDENCE_THRESHOLD,
@@ -38,18 +38,18 @@ def should_escalate(
     Returns a reason string if escalation is required, else None.
 
     Escalation triggers:
-      1. Low retrieval confidence (below threshold)
-      2. Sensitive billing/legal keywords detected
+      1. Sensitive billing/legal keywords detected
+      2. Low retrieval confidence (below threshold)
       3. Repeated frustration over multiple consecutive turns
     """
-    # Trigger 1: Low retrieval confidence
-    if best_score < CONFIDENCE_THRESHOLD or len(context_chunks) == 0:
-        return f"Low retrieval confidence (score: {best_score:.3f} < threshold: {CONFIDENCE_THRESHOLD})"
-
-    # Trigger 2: Sensitive topic detected
+    # Trigger 1: Sensitive topic detected
     matched_keyword = check_sensitive_keywords(query)
     if matched_keyword:
         return f"Sensitive topic detected: '{matched_keyword}'"
+
+    # Trigger 2: Low retrieval confidence
+    if best_score < CONFIDENCE_THRESHOLD or len(context_chunks) == 0:
+        return f"Low retrieval confidence (score: {best_score:.3f} < threshold: {CONFIDENCE_THRESHOLD})"
 
     # Trigger 3: Prolonged frustration
     if persona == "Frustrated User" and frustration_turns >= FRUSTRATION_TURN_LIMIT:
@@ -96,9 +96,9 @@ def generate_handoff_summary(
 
     handoff_data = {
         "handoff_metadata": {
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "escalation_reason": escalation_reason,
-            "assigned_priority": "HIGH" if "billing" in escalation_reason.lower() or "frustrated" in escalation_reason.lower() else "MEDIUM",
+            "assigned_priority": "MEDIUM" if escalation_reason.startswith("Low retrieval") else "HIGH",
         },
         "customer_profile": {
             "detected_persona": persona,

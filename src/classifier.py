@@ -4,14 +4,13 @@ three customer personas: Technical Expert, Frustrated User, or Business Executiv
 """
 
 import json
-import os
-from google import genai
 from google.genai import types
 
-from src.config import GEMINI_API_KEY, GEMINI_MODEL
+from src.config import GEMINI_MODEL, HISTORY_MESSAGES
+from src.gemini import get_client
 
 
-def classify_customer_persona(user_message: str) -> dict:
+def classify_customer_persona(user_message: str, chat_history: list = None) -> dict:
     """
     Analyzes the user's message and classifies it into one of the three target personas.
 
@@ -19,8 +18,9 @@ def classify_customer_persona(user_message: str) -> dict:
         - persona: str  ("Technical Expert" | "Frustrated User" | "Business Executive")
         - confidence: float (0.0 – 1.0)
         - reasoning: str
+        - search_query: str  (the message as a complete question, for the knowledge base search)
     """
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    client = get_client()
 
     system_instruction = (
         "You are an advanced classification engine. Your task is to analyze the "
@@ -32,6 +32,10 @@ def classify_customer_persona(user_message: str) -> dict:
         "frustration, anger, or impatience. Mentions wasted time, repeated failures, or demands.\n"
         "3. 'Business Executive': Focuses on business impact, ROI, uptime, timelines, "
         "SLAs, operational efficiency, financial implications, and brief professional summaries.\n\n"
+        "Judge the persona from the LATEST MESSAGE only.\n\n"
+        "Also return 'search_query': the latest message as one complete question. If it refers to "
+        "the earlier conversation ('how long does that take?'), fill in what it refers to. If it "
+        "starts a new topic, do not mix in the old one.\n\n"
         "Return ONLY valid JSON. No explanation outside the JSON."
     )
 
@@ -43,14 +47,17 @@ def classify_customer_persona(user_message: str) -> dict:
                 "enum": ["Technical Expert", "Frustrated User", "Business Executive"]
             },
             "confidence": {"type": "NUMBER"},
-            "reasoning": {"type": "STRING"}
+            "reasoning": {"type": "STRING"},
+            "search_query": {"type": "STRING"}
         },
-        "required": ["persona", "confidence", "reasoning"]
+        "required": ["persona", "confidence", "reasoning", "search_query"]
     }
+
+    earlier = "\n".join(f"{m['role']}: {m['content']}" for m in (chat_history or [])[-HISTORY_MESSAGES:])
 
     response = client.models.generate_content(
         model=GEMINI_MODEL,
-        contents=user_message,
+        contents=f"EARLIER CONVERSATION:\n{earlier or '(none)'}\n\nLATEST MESSAGE:\n{user_message}",
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
             response_mime_type="application/json",

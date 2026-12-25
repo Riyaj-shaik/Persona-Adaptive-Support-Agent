@@ -1,0 +1,42 @@
+{
+  "answerable": [
+    {"question": "What format does the Authorization header need?", "evidence": "Authorization: Bearer", "split": "tune"},
+    {"question": "Why am I getting a 403 on one endpoint when my key works elsewhere?", "evidence": "lacks permission", "split": "test"},
+    {"question": "How many requests per minute can I make on the Pro plan?", "evidence": "300", "split": "tune"},
+    {"question": "What should I do when I get 429 responses?", "evidence": "exponential backoff", "split": "test"},
+    {"question": "My database connection keeps timing out, what do I check?", "evidence": "whitelisted", "split": "tune"},
+    {"question": "What usually causes a 500 error in the database integration?", "evidence": "schema mismatches", "split": "test"},
+    {"question": "Does my webhook endpoint have to use HTTPS?", "evidence": "must be HTTPS", "split": "tune"},
+    {"question": "How do I check that a webhook payload really came from you?", "evidence": "HMAC-SHA256", "split": "test"},
+    {"question": "How do I clear my browser cookies?", "evidence": "Clear", "split": "tune"},
+    {"question": "Why do I keep getting logged out?", "evidence": "24 hours of inactivity", "split": "test"},
+    {"question": "How much is the Basic plan?", "evidence": "$29/month", "split": "tune"},
+    {"question": "How much storage comes with the $99 plan?", "evidence": "100 GB", "split": "test"},
+    {"question": "Can I pay with PayPal?", "evidence": "PayPal", "split": "tune"},
+    {"question": "Is there a discount if I pay for the whole year?", "evidence": "20% discount", "split": "test"},
+    {"question": "Where can I download my old invoices?", "evidence": "Invoice History", "split": "tune"},
+    {"question": "How long after being charged can I still get my money back?", "evidence": "14 days", "split": "test"},
+    {"question": "What happens to my data after I cancel?", "evidence": "30 days post-cancellation", "split": "tune"},
+    {"question": "What is the deadline for disputing a charge?", "evidence": "60 days", "split": "test"},
+    {"question": "Do you store my card number?", "evidence": "do not store credit card", "split": "tune"},
+    {"question": "What compensation do we get if the service is down for more than 4 hours?", "evidence": "exceeding 4 hours", "split": "test"}
+  ],
+  "unanswerable": [
+    {"question": "Do you have an Android app?", "split": "tune"},
+    {"question": "Which programming languages have an official SDK?", "split": "test"},
+    {"question": "Are you hiring software engineers right now?", "split": "tune"},
+    {"question": "Can I export my dashboard to PowerPoint?", "split": "test"},
+    {"question": "What is the weather in Hyderabad today?", "split": "tune"},
+    {"question": "How do I train a custom model on your platform?", "split": "test"},
+    {"question": "Where is your head office located?", "split": "tune"},
+    {"question": "Do you offer a student discount?", "split": "test"},
+    {"question": "How do I change the language of the interface?", "split": "tune"},
+    {"question": "Can you recommend a good pizza place?", "split": "test"},
+    {"question": "Is the platform HIPAA compliant?", "split": "tune"},
+    {"question": "How do I set up a Kubernetes cluster?", "split": "test"},
+    {"question": "Can I transfer my account to another company?", "split": "tune"},
+    {"question": "Who won the last cricket world cup?", "split": "test"},
+    {"question": "Do you support dark mode?", "split": "tune"},
+    {"question": "How do I connect Slack notifications?", "split": "test"}
+  ]
+}

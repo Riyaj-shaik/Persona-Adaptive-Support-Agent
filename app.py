@@ -239,9 +239,6 @@ with st.sidebar:
     if api_key_input:
         import os
         os.environ["GEMINI_API_KEY"] = api_key_input
-        from src.config import GEMINI_API_KEY
-        import src.config as cfg
-        cfg.GEMINI_API_KEY = api_key_input
 
     st.markdown("---")
 
@@ -390,7 +387,9 @@ if user_input:
                 pipeline = st.session_state["rag_pipeline"] or get_rag_pipeline()
 
                 # Step 1: Classify Persona
-                classification = call_with_backoff(classify_customer_persona, user_input)
+                classification = call_with_backoff(
+                    classify_customer_persona, user_input, chat_history=st.session_state["messages"][:-1]
+                )
                 persona = classification["persona"]
                 cls_confidence = classification["confidence"]
 
@@ -401,7 +400,9 @@ if user_input:
                     st.session_state["frustration_streak"] = 0
 
                 # Step 2: Retrieve Context
-                context_chunks = pipeline.retrieve_context(user_input, top_k=3)
+                context_chunks = call_with_backoff(
+                    pipeline.retrieve_context, classification["search_query"], top_k=3
+                )
 
                 # Step 3: Generate Response
                 result = call_with_backoff(
@@ -409,6 +410,7 @@ if user_input:
                     user_query=user_input,
                     persona=persona,
                     context_chunks=context_chunks,
+                    chat_history=st.session_state["messages"][:-1],
                     frustration_turns=st.session_state["frustration_streak"],
                 )
 

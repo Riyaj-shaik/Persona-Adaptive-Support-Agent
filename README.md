@@ -10,7 +10,7 @@ An intelligent AI-powered customer support agent that classifies the communicati
 [User Message]
       │
       ▼
-[Persona Classifier] ──── Gemini LLM (structured JSON output)
+[Persona Classifier] ──── Gemini LLM (structured JSON output, also completes follow-up questions)
       │
       │  Persona: Technical Expert / Frustrated User / Business Executive
       ▼
@@ -21,7 +21,7 @@ An intelligent AI-powered customer support agent that classifies the communicati
       │
       ▼
 [Escalation Check]
-  ├── Low retrieval confidence? (score < 0.40)
+  ├── Low retrieval confidence? (score < 0.61)
   ├── Sensitive keywords? (billing, refund, legal...)
   └── Repeated frustration? (N consecutive turns)
       │
@@ -44,11 +44,14 @@ persona-support-agent/
 ├── src/
 │   ├── __init__.py
 │   ├── config.py        # Centralized configuration and thresholds
+│   ├── gemini.py        # Creates the Gemini client
 │   ├── classifier.py    # Persona detection via Gemini structured output
 │   ├── rag_pipeline.py  # Document parsing, chunking, embedding, FAISS index
 │   ├── generator.py     # Persona-adaptive prompt builder + LLM caller
 │   └── escalator.py     # Escalation logic + structured handoff JSON generator
 │
+├── evaluation/          # Questions and script for choosing the threshold
+├── tests/               # Tests with a fake Gemini client
 ├── app.py               # Main Streamlit Web UI
 ├── requirements.txt     # pip dependencies
 ├── .env.example         # API key template (copy to .env)
@@ -126,8 +129,29 @@ Then open [http://localhost:8501](http://localhost:8501) in your browser.
 | `CHUNK_SIZE` | 400 | Characters per document chunk |
 | `CHUNK_OVERLAP` | 40 | Overlap between adjacent chunks |
 | `TOP_K_RESULTS` | 3 | Number of chunks retrieved per query |
-| `CONFIDENCE_THRESHOLD` | 0.40 | Min cosine similarity before escalation |
+| `CONFIDENCE_THRESHOLD` | 0.61 | Min cosine similarity before escalation |
 | `FRUSTRATION_TURN_LIMIT` | 3 | Max consecutive frustrated turns |
+
+---
+
+## ✅ Tests and Evaluation
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest            # Fake Gemini client: no key or network needed
+python -m evaluation.run    # Real embeddings: needs GEMINI_API_KEY
+```
+
+**How the threshold was chosen.** It was 0.40, but Gemini gives even unrelated text a similarity of 0.48 or more, so it never triggered. `evaluation/questions.json` has 20 questions the documents answer and 16 they do not. The value was chosen on half of them and checked on the other half:
+
+| Threshold | Unknown questions handed to a human | Known questions handed over by mistake |
+|---|---|---|
+| 0.40 | 0 of 8 | 0 of 10 |
+| 0.61 | 7 of 8 | 0 of 10 |
+
+The set is small, so choose the threshold again when the documents or the embedding model change.
+
+**Indexing** sends all the passages of a document in one request: 3 requests instead of 32 for the sample documents.
 
 ---
 
@@ -138,7 +162,7 @@ Used to measure semantic closeness between the user query and document chunks:
 
 $$\text{Similarity}(Q, D) = \frac{Q \cdot D}{\|Q\| \|D\|}$$
 
-Values closer to 1.0 indicate high relevance; values below 0.40 trigger escalation.
+Values closer to 1.0 indicate high relevance; values below 0.61 trigger escalation.
 
 ### Retrieval-Augmented Generation (RAG)
 Prevents hallucination by grounding the LLM's response in factual knowledge base content. The LLM is explicitly instructed to answer **only** from the retrieved context.

@@ -3,11 +3,10 @@ generator.py - Builds persona-specific system prompts, calls the Gemini LLM,
 and returns either a grounded response or an escalation payload.
 """
 
-import os
-from google import genai
 from google.genai import types
 
-from src.config import GEMINI_API_KEY, GEMINI_MODEL, CONFIDENCE_THRESHOLD
+from src.config import GEMINI_MODEL, HISTORY_MESSAGES
+from src.gemini import get_client
 from src.escalator import should_escalate, generate_handoff_summary
 
 
@@ -110,16 +109,18 @@ def generate_adaptive_response(
     # ── 3. Build Conversation Messages ────────────────────────────────────────
     messages = []
     if chat_history:
-        for turn in chat_history[-6:]:   # Keep last 3 exchanges for context
-            messages.append({"role": turn["role"], "parts": [{"text": turn["content"]}]})
+        for turn in chat_history[-HISTORY_MESSAGES:]:
+            # Gemini calls the assistant "model"
+            role = "model" if turn["role"] == "assistant" else "user"
+            messages.append({"role": role, "parts": [{"text": turn["content"]}]})
     messages.append({"role": "user", "parts": [{"text": user_query}]})
 
     # ── 4. Call Gemini LLM ────────────────────────────────────────────────────
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    client = get_client()
 
     response = client.models.generate_content(
         model=GEMINI_MODEL,
-        contents=user_query,
+        contents=messages,
         config=types.GenerateContentConfig(
             system_instruction=system_prompt,
             temperature=0.2,
